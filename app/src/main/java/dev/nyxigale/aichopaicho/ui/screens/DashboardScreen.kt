@@ -114,10 +114,7 @@ fun DashboardScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                )
+                colors = TopAppBarDefaults.topAppBarColors()
             )
         },
         snackbarHost = { SnackbarComponent(snackbarHostState = snackbarHostState) },

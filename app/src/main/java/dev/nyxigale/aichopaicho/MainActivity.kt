@@ -44,11 +44,7 @@ class MainActivity : FragmentActivity() {
 
 @Composable
 fun MainContent() {
-    Surface(modifier = Modifier
-        .fillMaxSize()
-        .windowInsetsPadding(WindowInsets.statusBars)
-        .padding(WindowInsets.navigationBars.asPaddingValues())
-    ) {
+    Surface(modifier = Modifier.fillMaxSize()) {
         AppNavigationGraph()
     }
 }
