@@ -8,7 +8,9 @@ import android.content.Context
 import dev.nyxigale.aichopaicho.R
 import dev.nyxigale.aichopaicho.data.entity.Contact
 import dev.nyxigale.aichopaicho.data.entity.Record
+import dev.nyxigale.aichopaicho.data.repository.ActionLogRepository
 import dev.nyxigale.aichopaicho.data.repository.ContactRepository
+import dev.nyxigale.aichopaicho.data.repository.PreferencesRepository
 import dev.nyxigale.aichopaicho.data.repository.RecordRepository
 import dev.nyxigale.aichopaicho.data.repository.TypeRepository
 import dev.nyxigale.aichopaicho.data.repository.UserRepository
@@ -33,10 +35,17 @@ class AddTransactionViewModel @Inject constructor(
     private val typeRepository: TypeRepository,
     private val userRepository: UserRepository,
     private val contactRepository: ContactRepository,
+    private val actionLogRepository: ActionLogRepository,
+    private val preferencesRepository: PreferencesRepository,
     private val firebaseAuth: FirebaseAuth
 ) : ViewModel(){
 
-    private val _uiState = MutableStateFlow(AddTransactionUiState(type = dev.nyxigale.aichopaicho.ui.component.TypeConstants.TYPE_LENT))
+    private val _uiState = MutableStateFlow(
+        AddTransactionUiState(
+            type = dev.nyxigale.aichopaicho.ui.component.TypeConstants.TYPE_LENT,
+            selectedCurrency = preferencesRepository.getCurrency()
+        )
+    )
     val uiState: StateFlow<AddTransactionUiState> = _uiState.asStateFlow()
 
     private val authStateListener = FirebaseAuth.AuthStateListener {
@@ -145,6 +154,15 @@ class AddTransactionViewModel @Inject constructor(
                 description = currentState.description
             )
             recordRepository.upsert(recordToSave)
+
+            // Log action
+            viewModelScope.launch {
+                actionLogRepository.insertLog(
+                    action = "Transaction Added",
+                    details = "Added ${currentState.type} record of ${currentState.selectedCurrency} $parsedAmount for ${contactToSave.name}",
+                    userId = user.id
+                )
+            }
 
             Log.e("AddTransactionViewModel", "handleSubmit: $recordToSave")
 

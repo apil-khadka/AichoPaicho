@@ -46,6 +46,7 @@ fun SettingsScreen(
     onNavigateToSyncCenter: () -> Unit,
     onNavigateToInsights: () -> Unit,
     onNavigateToSecuritySetup: () -> Unit,
+    onNavigateToActionLog: () -> Unit,
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
@@ -329,7 +330,8 @@ fun SettingsScreen(
             ) {
                 AppInformation(
                     version = uiState.appVersion,
-                    buildNumber = uiState.buildNumber
+                    buildNumber = uiState.buildNumber,
+                    onNavigateToActionLog = onNavigateToActionLog
                 )
             }
 

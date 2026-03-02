@@ -18,6 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.nyxigale.aichopaicho.ui.screens.ActionLogScreen
 import dev.nyxigale.aichopaicho.ui.screens.AddTransactionScreen
 import dev.nyxigale.aichopaicho.ui.screens.ContactListScreen
 import dev.nyxigale.aichopaicho.ui.screens.ContactTransactionScreen
@@ -282,6 +283,19 @@ fun AppNavigationGraph(
                         navController.navSafe(Routes.SECURITY_SETUP_SCREEN) {
                             launchSingleTop = true
                         }
+                    },
+                    onNavigateToActionLog = {
+                        navController.navSafe(Routes.ACTION_LOG_SCREEN) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+
+            composable(Routes.ACTION_LOG_SCREEN) {
+                ActionLogScreen(
+                    onNavigateBack = {
+                        navController.popSafe()
                     }
                 )
             }

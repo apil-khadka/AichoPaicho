@@ -27,6 +27,7 @@ object Routes {
     const val CONTACT_TRANSACTION_SCREEN = "contact_transaction_screen"
     const val SYNC_CENTER_SCREEN = "sync_center_screen"
     const val INSIGHTS_SCREEN = "insights_screen"
+    const val ACTION_LOG_SCREEN = "action_log_screen"
 
     const val SECURITY_SETUP_SCREEN = "security_setup_screen"
     const val LOCK_SCREEN = "lock_screen"

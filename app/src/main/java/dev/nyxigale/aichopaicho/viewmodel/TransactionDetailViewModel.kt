@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.nyxigale.aichopaicho.R
 import dev.nyxigale.aichopaicho.data.entity.Repayment
+import dev.nyxigale.aichopaicho.data.repository.ActionLogRepository
 import dev.nyxigale.aichopaicho.data.repository.ContactRepository
 import dev.nyxigale.aichopaicho.data.repository.RecordRepository
 import dev.nyxigale.aichopaicho.data.repository.RepaymentRepository
@@ -25,6 +26,7 @@ class TransactionDetailViewModel @Inject constructor(
     private val recordRepository: RecordRepository,
     private val contactRepository: ContactRepository,
     private val typeRepository: TypeRepository,
+    private val actionLogRepository: ActionLogRepository,
     private val repaymentRepository: RepaymentRepository // Added repository
 ) : ViewModel() {
 
@@ -87,6 +89,14 @@ class TransactionDetailViewModel @Inject constructor(
 
             try {
                 repaymentRepository.insertRepayment(newRepayment)
+                
+                // Log action
+                actionLogRepository.insertLog(
+                    action = "Repayment Added",
+                    details = "Added repayment of $amount for transaction ${recordId.take(8)}",
+                    userId = _uiState.value.recordWithRepayments?.record?.userId
+                )
+
                 // Clear form and set flag
                 _uiState.value = _uiState.value.copy(
                     repaymentAmount = "",
@@ -144,6 +154,11 @@ class TransactionDetailViewModel @Inject constructor(
             viewModelScope.launch {
                 try {
                     recordRepository.updateRecord(record)
+                    actionLogRepository.insertLog(
+                        action = "Transaction Updated",
+                        details = "Updated record of ${record.amount}",
+                        userId = record.userId
+                    )
                 } catch (e: Exception) {
                     _uiState.value = _uiState.value.copy(errorMessage = e.message)
                 }
@@ -156,6 +171,11 @@ class TransactionDetailViewModel @Inject constructor(
             viewModelScope.launch {
                 try {
                     recordRepository.deleteRecord(record.id)
+                    actionLogRepository.insertLog(
+                        action = "Transaction Deleted",
+                        details = "Deleted record of ${record.amount} for ${_uiState.value.contact?.name ?: "Unknown"}",
+                        userId = record.userId
+                    )
                     _uiState.value = _uiState.value.copy(isRecordDeleted = true)
                 } catch (e: Exception) {
                     _uiState.value = _uiState.value.copy(errorMessage = e.message)
@@ -170,6 +190,11 @@ class TransactionDetailViewModel @Inject constructor(
                 try {
                     val updated = record.copy(isComplete = isComplete, updatedAt = System.currentTimeMillis())
                     recordRepository.updateRecord(updated)
+                    actionLogRepository.insertLog(
+                        action = if (isComplete) "Transaction Completed" else "Transaction Re-opened",
+                        details = "${if (isComplete) "Completed" else "Re-opened"} record of ${record.amount}",
+                        userId = record.userId
+                    )
                     _uiState.value = _uiState.value.copy(
                         recordWithRepayments = _uiState.value.recordWithRepayments?.copy(record = updated)
                     )

@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.nyxigale.aichopaicho.data.AppDatabaseCallback
+import dev.nyxigale.aichopaicho.data.dao.ActionLogDao
 import dev.nyxigale.aichopaicho.data.dao.ContactDao
 import dev.nyxigale.aichopaicho.data.dao.RecurringTemplateDao
 import dev.nyxigale.aichopaicho.data.dao.RecordDao
@@ -69,6 +70,28 @@ object DatabaseModule {
         }
     }
 
+    private val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `action_logs` (
+                    `id` TEXT NOT NULL,
+                    `userId` TEXT,
+                    `action` TEXT NOT NULL,
+                    `details` TEXT,
+                    `timestamp` INTEGER NOT NULL,
+                    `isDeleted` INTEGER NOT NULL,
+                    `updatedAt` INTEGER NOT NULL,
+                    PRIMARY KEY(`id`),
+                    FOREIGN KEY(`userId`) REFERENCES `users`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_action_logs_userId` ON `action_logs` (`userId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_action_logs_timestamp` ON `action_logs` (`timestamp`)")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideAppDatabase(
@@ -80,7 +103,7 @@ object DatabaseModule {
             AppDatabase::class.java,
             "aichopaicho_app_database"
         )
-            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+            .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
             .addCallback(AppDatabaseCallback(typeDaoProvider))
             .build()
     }
@@ -131,5 +154,11 @@ object DatabaseModule {
     @Singleton
     fun provideRecurringTemplateDao(appDatabase: AppDatabase): RecurringTemplateDao {
         return appDatabase.recurringTemplateDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideActionLogDao(appDatabase: AppDatabase): ActionLogDao {
+        return appDatabase.actionLogDao()
     }
 }

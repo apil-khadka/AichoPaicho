@@ -22,6 +22,9 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.microsoft.clarity.Clarity
+import com.microsoft.clarity.ClarityConfig
+import dev.nyxigale.aichopaicho.AichoPaichoApp
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.nyxigale.aichopaicho.AppLocaleManager
@@ -30,6 +33,7 @@ import dev.nyxigale.aichopaicho.R
 import dev.nyxigale.aichopaicho.data.BackgroundSyncWorker
 import dev.nyxigale.aichopaicho.data.DueReminderWorker
 import dev.nyxigale.aichopaicho.data.entity.User
+import dev.nyxigale.aichopaicho.data.repository.ActionLogRepository
 import dev.nyxigale.aichopaicho.data.repository.ContactRepository
 import dev.nyxigale.aichopaicho.data.repository.CsvTransferService
 import dev.nyxigale.aichopaicho.data.repository.PreferencesRepository
@@ -60,6 +64,7 @@ class SettingsViewModel @Inject constructor(
     private val syncRepository: SyncRepository,
     private val syncCenterRepository: SyncCenterRepository,
     private val preferencesRepository: PreferencesRepository,
+    private val actionLogRepository: ActionLogRepository,
     private val csvTransferService: CsvTransferService,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
@@ -240,6 +245,12 @@ class SettingsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(isAnalyticsEnabled = enabled)
         viewModelScope.launch {
             preferencesRepository.setAnalyticsEnabled(enabled)
+            if (enabled) {
+                Clarity.initialize(context, ClarityConfig(projectId = AichoPaichoApp.CLARITY_PROJECT_ID))
+                Clarity.resume()
+            } else {
+                Clarity.pause()
+            }
         }
     }
 
@@ -304,6 +315,11 @@ class SettingsViewModel @Inject constructor(
                 val resolvedUser = resolveSignedInUser(signedInFirebaseUser)
                 transferLocalDataToFirebaseUser(resolvedUser)
                 hideSignInDialog()
+                actionLogRepository.insertLog(
+                    action = "User Signed In",
+                    details = "Signed in as ${resolvedUser.name ?: resolvedUser.email}",
+                    userId = resolvedUser.id
+                )
             }
 
             BackgroundSyncWorker.scheduleOneTimeSyncOnLogin(activity.applicationContext)
@@ -385,6 +401,11 @@ class SettingsViewModel @Inject constructor(
 
                 val currentUser = _uiState.value.user
                 currentUser?.let { user ->
+                    actionLogRepository.insertLog(
+                        action = "User Signed Out",
+                        details = "Signed out from ${user.name ?: user.email}",
+                        userId = user.id
+                    )
                     userRepository.deleteUserCompletely(user.id)
                     firebaseAuth.signOut()
 
@@ -416,6 +437,11 @@ class SettingsViewModel @Inject constructor(
             try {
                 _uiState.value = _uiState.value.copy(isLoading = true)
 
+                actionLogRepository.insertLog(
+                    action = "Account Deleted",
+                    details = "Account for ${currentUser.name ?: currentUser.email} marked for deletion",
+                    userId = currentUser.id
+                )
                 val deletedUser = currentUser.copy(
                     isDeleted = true,
                     updatedAt = System.currentTimeMillis()
@@ -484,6 +510,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isCsvOperationRunning = true, csvOperationMessage = null)
             val result = csvTransferService.exportCsvBundleToFolder(folderUri)
+            actionLogRepository.insertLog("Data Exported", result.message, _uiState.value.user?.id)
             _uiState.value = _uiState.value.copy(
                 isCsvOperationRunning = false,
                 csvOperationMessage = result.message,
@@ -496,6 +523,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isCsvOperationRunning = true, csvOperationMessage = null)
             val result = csvTransferService.importFromCsvFile(fileUri)
+            actionLogRepository.insertLog("Data Imported", result.message, _uiState.value.user?.id)
             _uiState.value = _uiState.value.copy(
                 isCsvOperationRunning = false,
                 csvOperationMessage = result.message,

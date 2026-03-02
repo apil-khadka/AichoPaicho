@@ -12,6 +12,7 @@ data class AddTransactionUiState (
     val date: Long? = null,
     val dueDate: Long? = null,
     val description: String? = null,
+    val selectedCurrency: String = "NPR",
 
     val recentContacts: List<Contact> = emptyList(),
 

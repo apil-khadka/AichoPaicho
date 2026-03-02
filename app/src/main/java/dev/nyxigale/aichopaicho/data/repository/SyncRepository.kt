@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import dev.nyxigale.aichopaicho.data.entity.ActionLog
 import dev.nyxigale.aichopaicho.data.entity.Contact
 import dev.nyxigale.aichopaicho.data.entity.Record
 import dev.nyxigale.aichopaicho.data.entity.Repayment
@@ -28,6 +29,8 @@ class SyncRepository @Inject constructor(
     private val contactRepository: ContactRepository,
     private val recordRepository: RecordRepository,
     private val repaymentRepository: RepaymentRepository,
+    private val actionLogRepository: ActionLogRepository,
+    private val preferencesRepository: PreferencesRepository,
     private val firebaseAuth: FirebaseAuth,
 ) {
     suspend fun estimateQueueCount(): Int {
@@ -37,7 +40,8 @@ class SyncRepository @Inject constructor(
             val repaymentsCount = records.sumOf { record ->
                 repaymentRepository.getRepaymentsForRecord(record.id).first().size
             }
-            contactsCount + records.size + repaymentsCount + 1
+            val logsCount = actionLogRepository.getAllLogs().first().size
+            contactsCount + records.size + repaymentsCount + logsCount + 1
         }.getOrElse { error ->
             Log.e(TAG, "Failed to estimate queue count", error)
             0
@@ -45,7 +49,56 @@ class SyncRepository @Inject constructor(
     }
 
     suspend fun syncAllUploads(): SyncReport {
-        return syncContacts() + syncRecords() + syncRepayments() + syncUserData()
+        return syncContacts() + syncRecords() + syncRepayments() + syncActionLogs() + syncUserData()
+    }
+
+    suspend fun syncActionLogs(): SyncReport {
+        val user = userRepository.getUser()
+        if (user.id.isBlank()) return SyncReport.EMPTY
+
+        val logs = runCatching { actionLogRepository.getAllLogs().first() }
+            .getOrElse { error ->
+                Log.e(TAG, "Failed to read logs for sync", error)
+                return SyncReport(
+                    attempted = 1, failed = 1,
+                    failedItems = listOf(SyncFailureItem(SyncEntityType.ACTION_LOG, "logs-read", error.message))
+                )
+            }
+
+        var report = SyncReport.EMPTY
+        logs.forEach { log ->
+            report += syncSingleActionLogReport(user.id, log)
+        }
+        return report
+    }
+
+    private suspend fun syncSingleActionLogReport(userId: String, log: ActionLog): SyncReport {
+        return try {
+            val logData = hashMapOf(
+                "id" to log.id,
+                "userId" to log.userId,
+                "action" to log.action,
+                "details" to log.details,
+                "timestamp" to log.timestamp,
+                "deleted" to log.isDeleted,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+
+            firestore.collection("users")
+                .document(userId)
+                .collection("action_logs")
+                .document(log.id)
+                .set(logData, SetOptions.merge())
+                .await()
+
+            SyncReport(attempted = 1, succeeded = 1, failed = 0)
+        } catch (error: Exception) {
+            Log.e(TAG, "Error syncing log ${log.id}", error)
+            SyncReport(
+                attempted = 1, succeeded = 0, failed = 1,
+                failedItems = listOf(SyncFailureItem(SyncEntityType.ACTION_LOG, log.id, error.message))
+            )
+        }
     }
 
     suspend fun syncContacts(): SyncReport {
@@ -207,12 +260,26 @@ class SyncRepository @Inject constructor(
                     report += syncSingleRepaymentByIdReport(user.id, failedItem.entityId)
                 }
 
+                SyncEntityType.ACTION_LOG -> {
+                    report += syncSingleActionLogByIdReport(user.id, failedItem.entityId)
+                }
+
                 SyncEntityType.USER -> {
                     report += syncUserData()
                 }
             }
         }
         return report
+    }
+
+    private suspend fun syncSingleActionLogByIdReport(userId: String, logId: String): SyncReport {
+        val logs = actionLogRepository.getAllLogs().first() // Room doesn't have getById for logs currently, filtering in memory for now or I should add getLogById to ActionLogDao
+        val log = logs.find { it.id == logId }
+        return if (log == null) {
+            SyncReport(attempted = 1, failed = 1, failedItems = listOf(SyncFailureItem(SyncEntityType.ACTION_LOG, logId, "Log not found locally")))
+        } else {
+            syncSingleActionLogReport(userId, log)
+        }
     }
 
     suspend fun syncSingleContact(contactId: String) {
@@ -394,6 +461,9 @@ class SyncRepository @Inject constructor(
             } catch (error: Exception) {
                 Log.e(TAG, "Error downloading records or repayments", error)
             }
+
+            // 3. Sync Action Logs
+            downloadActionLogs(user.id)
         } catch (error: Exception) {
             Log.e(TAG, "Error in downloadAndMergeData", error)
         }
@@ -579,6 +649,40 @@ class SyncRepository @Inject constructor(
                     )
                 )
             )
+        }
+    }
+
+    private suspend fun downloadActionLogs(userId: String) {
+        try {
+            val logsSnapshot = firestore.collection("users")
+                .document(userId)
+                .collection("action_logs")
+                .get()
+                .await()
+
+            val firestoreLogs = logsSnapshot.documents.mapNotNull { doc ->
+                doc.toObject(ActionLog::class.java)?.copy(
+                    updatedAt = doc.getTimestamp("updatedAt")?.toDate()?.time ?: System.currentTimeMillis()
+                )
+            }
+
+            if (firestoreLogs.isNotEmpty()) {
+                val localLogs = actionLogRepository.getAllLogs().first().associateBy { it.id }
+                val logsToInsert = mutableListOf<ActionLog>()
+
+                for (fLog in firestoreLogs) {
+                    val lLog = localLogs[fLog.id]
+                    if (lLog == null || fLog.updatedAt > lLog.updatedAt) {
+                        logsToInsert.add(fLog)
+                    }
+                }
+
+                if (logsToInsert.isNotEmpty()) {
+                    actionLogRepository.upsertAll(logsToInsert)
+                }
+            }
+        } catch (error: Exception) {
+            Log.e(TAG, "Error downloading action logs", error)
         }
     }
 

@@ -19,12 +19,12 @@ class AichoPaichoApp : Application(), Configuration.Provider {
 
     companion object {
         private const val TAG = "AichoPaichoApp"
-        private const val CLARITY_PROJECT_ID = "vkq46hwvk6"
+        const val CLARITY_PROJECT_ID = "vkq46hwvk6"
         private const val APP_PREFS_NAME = "app_preferences"
         private const val KEY_ANALYTICS_ENABLED = "analytics_enabled"
+        private const val KEY_DUE_REMINDER_ENABLED = "due_reminder_enabled"
+        private const val KEY_BACKUP_ENABLED = "backup_enabled"
     }
-
-
 
     // This is the property that Configuration.Provider requires
     override val workManagerConfiguration: Configuration
@@ -38,6 +38,14 @@ class AichoPaichoApp : Application(), Configuration.Provider {
         // Clarity requires initialization after WorkManager when using custom WorkManager setup.
         WorkManager.getInstance(applicationContext)
         NotificationChannels.createAll(applicationContext)
+
+        // Schedule workers if enabled
+        if (isDueReminderEnabled()) {
+            dev.nyxigale.aichopaicho.data.DueReminderWorker.schedulePeriodic(applicationContext)
+        }
+        if (isBackupEnabled()) {
+            dev.nyxigale.aichopaicho.data.BackgroundSyncWorker.schedulePeriodicSync(applicationContext)
+        }
 
         val clarityInitialized = if (isAnalyticsEnabled()) {
             Clarity.initialize(
@@ -55,5 +63,15 @@ class AichoPaichoApp : Application(), Configuration.Provider {
     private fun isAnalyticsEnabled(): Boolean {
         val prefs = getSharedPreferences(APP_PREFS_NAME, MODE_PRIVATE)
         return prefs.getBoolean(KEY_ANALYTICS_ENABLED, true)
+    }
+
+    private fun isDueReminderEnabled(): Boolean {
+        val prefs = getSharedPreferences(APP_PREFS_NAME, MODE_PRIVATE)
+        return prefs.getBoolean(KEY_DUE_REMINDER_ENABLED, true)
+    }
+
+    private fun isBackupEnabled(): Boolean {
+        val prefs = getSharedPreferences(APP_PREFS_NAME, MODE_PRIVATE)
+        return prefs.getBoolean(KEY_BACKUP_ENABLED, true)
     }
 }

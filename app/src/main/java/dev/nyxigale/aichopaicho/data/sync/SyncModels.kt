@@ -4,7 +4,8 @@ enum class SyncEntityType {
     CONTACT,
     RECORD,
     REPAYMENT,
-    USER
+    USER,
+    ACTION_LOG
 }
 
 data class SyncFailureItem(
