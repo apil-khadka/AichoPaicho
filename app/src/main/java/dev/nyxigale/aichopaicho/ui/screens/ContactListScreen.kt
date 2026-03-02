@@ -90,12 +90,18 @@ fun ContactListScreen(
                             TypeConstants.TYPE_BORROWED.lowercase() -> stringResource(R.string.contacts_you_borrowed_from)
                             else -> stringResource(R.string.all_contacts)
                         },
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
                 },
                 navigationIcon = {
                     onNavigateBack?.let { navigateBack ->
-                        IconButton(onClick = navigateBack) {
+                        IconButton(
+                            onClick = navigateBack,
+                            modifier = Modifier
+                                .padding(8.dp)
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), CircleShape)
+                        ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
@@ -139,7 +145,7 @@ fun ContactListScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(24.dp)
                 )
 
                 Box(modifier = Modifier.weight(1f)) {
@@ -219,7 +225,7 @@ fun ContactListItem(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,

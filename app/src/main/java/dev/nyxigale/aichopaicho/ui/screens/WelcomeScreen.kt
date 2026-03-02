@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -85,8 +86,10 @@ fun WelcomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 LogoTopBar(
-                    logo = R.drawable.logo_aichopaicho,
-                    title = stringResource(R.string.app_name)
+                    logo = R.mipmap.logo_aichopaicho_foreground,
+                    title = stringResource(R.string.app_name),
+                    size = 130.dp,
+                    tint = Color.Unspecified
                 )
 
                 Spacer(modifier = Modifier.size(24.dp))

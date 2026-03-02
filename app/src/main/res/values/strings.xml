@@ -271,5 +271,6 @@
     <string name="sync_success_value">Success: %1$d</string>
     <string name="sync_failed_value">Failed: %1$d</string>
     <string name="start_sync_now">Start sync now</string>
+    <string name="history">History</string>
     <string name="failed_items">Failed items</string>
 </resources>

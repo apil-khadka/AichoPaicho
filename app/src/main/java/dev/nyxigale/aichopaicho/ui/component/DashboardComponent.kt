@@ -103,6 +103,7 @@ fun DashboardContent(
     onNavigateToViewTransactions: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToInsights: () -> Unit,
+    onNavigateToContactList: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -119,7 +120,7 @@ fun DashboardContent(
                     summary = summary,
                     lentContacts = uiState.topLentContacts,
                     borrowedContacts = uiState.topBorrowedContacts,
-                    onContactClick = { /* Can navigate to contact details if needed */ }
+                    onContactClick = onNavigateToContactList
                 )
             }
         }

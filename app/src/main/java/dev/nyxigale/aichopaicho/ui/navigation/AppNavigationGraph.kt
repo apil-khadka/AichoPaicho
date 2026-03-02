@@ -170,7 +170,7 @@ fun AppNavigationGraph(
                         }
                     },
                     onNavigateToContact = {
-                        navController.navSafe("${Routes.CONTACT_LIST_SCREEN}/"){
+                        navController.navSafe("${Routes.CONTACT_LIST_SCREEN}/all"){
                             launchSingleTop = true
                         }
                     }

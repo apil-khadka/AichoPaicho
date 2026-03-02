@@ -3,8 +3,10 @@ package dev.nyxigale.aichopaicho.data
 import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.RequiresPermission
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -33,6 +35,7 @@ class DueReminderWorker @AssistedInject constructor(
     private val preferencesRepository: PreferencesRepository
 ) : CoroutineWorker(appContext, workerParams) {
 
+    @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     override suspend fun doWork(): Result {
         if (!preferencesRepository.isDueReminderEnabled()) return Result.success()
         if (!hasNotificationPermission()) return Result.success()
@@ -54,7 +57,7 @@ class DueReminderWorker @AssistedInject constructor(
             }
         }
 
-        val openAppIntent = android.content.Intent(applicationContext, MainActivity::class.java)
+        val openAppIntent = Intent(applicationContext, MainActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
             applicationContext,
             0,
@@ -66,7 +69,7 @@ class DueReminderWorker @AssistedInject constructor(
             applicationContext,
             NotificationChannels.DUE_REMINDER_CHANNEL_ID
         )
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.mipmap.logo_aichopaicho)
             .setContentTitle("Payment due reminders")
             .setContentText(contentText)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

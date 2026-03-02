@@ -139,7 +139,8 @@ fun DashboardScreen(
                     onNavigateToAddTransaction = onNavigateToAddTransaction ?: {},
                     onNavigateToViewTransactions = onNavigateToViewTransactions ?: {},
                     onNavigateToSettings = onNavigateToSettings ?: {},
-                    onNavigateToInsights = onNavigateToInsights ?: {}
+                    onNavigateToInsights = onNavigateToInsights ?: {},
+                    onNavigateToContactList = onNavigateToContactList
                 )
             }
         }

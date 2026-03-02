@@ -51,7 +51,7 @@ import dev.nyxigale.aichopaicho.R
 import dev.nyxigale.aichopaicho.ui.theme.AichoPaichoTheme
 
 @Composable
-fun LogoTopBar(logo: Int, title: String) {
+fun LogoTopBar(logo: Int, title: String, size: Dp = 64.dp, tint : Color = MaterialTheme.colorScheme.primary) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -62,8 +62,8 @@ fun LogoTopBar(logo: Int, title: String) {
         Icon(
             painter = painterResource(id = logo),
             contentDescription = "Logo",
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(64.dp)
+            tint = tint,
+            modifier = Modifier.size(size)
         )
         Spacer(modifier = Modifier.size(16.dp))
         Text(
@@ -78,7 +78,7 @@ fun LogoTopBar(logo: Int, title: String) {
 @Composable
 fun LogoTopBarPreview() {
     AichoPaichoTheme {
-        LogoTopBar(logo = R.drawable.logo_aichopaicho, title = "Aicho Paicho")
+        LogoTopBar(logo = R.mipmap.logo_aichopaicho_round, title = "Aicho Paicho")
     }
 }
 
