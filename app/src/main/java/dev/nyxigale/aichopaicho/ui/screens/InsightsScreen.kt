@@ -3,6 +3,7 @@ package dev.nyxigale.aichopaicho.ui.screens
 import androidx.compose.animation.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -47,12 +48,15 @@ import kotlin.math.max
 @Composable
 fun InsightsScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToContact: (String) -> Unit,
     insightsViewModel: InsightsViewModel = hiltViewModel()
 ) {
     val uiState by insightsViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val hideAmounts = rememberHideAmountsEnabled()
+
+    var chartType by remember { mutableStateOf("Bar") } // "Bar" or "Line"
 
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { error ->
@@ -119,7 +123,9 @@ fun InsightsScreen(
                         trendData = uiState.trend,
                         maxTrendValue = uiState.trend.fold(0.0) { acc, item ->
                             max(acc, max(item.inflow, item.outflow))
-                        }.coerceAtLeast(1.0)
+                        }.coerceAtLeast(1.0),
+                        chartType = chartType,
+                        onChartTypeChange = { chartType = it }
                     )
                 }
 
@@ -128,7 +134,8 @@ fun InsightsScreen(
                     TopContactsCard(
                         topContacts = uiState.topContacts,
                         currency = currency,
-                        hideAmounts = hideAmounts
+                        hideAmounts = hideAmounts,
+                        onContactClick = onNavigateToContact
                     )
                 }
             }
@@ -253,7 +260,12 @@ fun OverdueAlertCard(amount: Double, currency: String, hideAmounts: Boolean) {
 }
 
 @Composable
-fun TrendChartCard(trendData: List<MonthlyTrendPoint>, maxTrendValue: Double) {
+fun TrendChartCard(
+    trendData: List<MonthlyTrendPoint>, 
+    maxTrendValue: Double,
+    chartType: String,
+    onChartTypeChange: (String) -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -261,10 +273,41 @@ fun TrendChartCard(trendData: List<MonthlyTrendPoint>, maxTrendValue: Double) {
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Timeline, null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Text(text = "6-Month Trend", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Timeline, null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(8.dp))
+                    Text(text = "6-Month Trend", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
+                
+                // Chart Type Toggle
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .padding(2.dp)
+                ) {
+                    listOf("Bar", "Line").forEach { type ->
+                        val isSelected = chartType == type
+                        Surface(
+                            onClick = { onChartTypeChange(type) },
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.padding(horizontal = 2.dp)
+                        ) {
+                            Text(
+                                text = type,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(24.dp))
             
@@ -276,7 +319,11 @@ fun TrendChartCard(trendData: List<MonthlyTrendPoint>, maxTrendValue: Double) {
                 if (trendData.isEmpty()) {
                     Text("Not enough data for trends", modifier = Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    TrendBars(trendData, maxTrendValue)
+                    if (chartType == "Bar") {
+                        TrendBars(trendData, maxTrendValue)
+                    } else {
+                        TrendLine(trendData, maxTrendValue)
+                    }
                 }
             }
             
@@ -289,6 +336,72 @@ fun TrendChartCard(trendData: List<MonthlyTrendPoint>, maxTrendValue: Double) {
                 LegendItem(color = MaterialTheme.colorScheme.primary, label = "Inflow")
                 Spacer(modifier = Modifier.width(24.dp))
                 LegendItem(color = MaterialTheme.colorScheme.error, label = "Outflow")
+            }
+        }
+    }
+}
+
+@Composable
+fun TrendLine(trendData: List<MonthlyTrendPoint>, maxTrendValue: Double) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val errorColor = MaterialTheme.colorScheme.error
+
+    Column {
+        Canvas(modifier = Modifier.fillMaxWidth().height(180.dp)) {
+            val spacing = size.width / (trendData.size)
+            
+            // Draw Inflow Line
+            val inflowPath = androidx.compose.ui.graphics.Path()
+            trendData.forEachIndexed { index, item ->
+                val x = index * spacing + (spacing / 2)
+                val y = (size.height - (item.inflow / maxTrendValue * size.height).toFloat()).coerceAtMost(size.height - 4f)
+                if (index == 0) inflowPath.moveTo(x, y) else inflowPath.lineTo(x, y)
+            }
+            drawPath(
+                path = inflowPath,
+                color = primaryColor,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            )
+
+            // Draw Outflow Line
+            val outflowPath = androidx.compose.ui.graphics.Path()
+            trendData.forEachIndexed { index, item ->
+                val x = index * spacing + (spacing / 2)
+                val y = (size.height - (item.outflow / maxTrendValue * size.height).toFloat()).coerceAtMost(size.height - 4f)
+                if (index == 0) outflowPath.moveTo(x, y) else outflowPath.lineTo(x, y)
+            }
+            drawPath(
+                path = outflowPath,
+                color = errorColor,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            )
+            
+            // Draw Dots
+            trendData.forEachIndexed { index, item ->
+                val x = index * spacing + (spacing / 2)
+                val yIn = (size.height - (item.inflow / maxTrendValue * size.height).toFloat()).coerceAtMost(size.height - 4f)
+                val yOut = (size.height - (item.outflow / maxTrendValue * size.height).toFloat()).coerceAtMost(size.height - 4f)
+                
+                drawCircle(color = primaryColor, radius = 4.dp.toPx(), center = Offset(x, yIn))
+                drawCircle(color = errorColor, radius = 4.dp.toPx(), center = Offset(x, yOut))
+            }
+        }
+        
+        Spacer(modifier = Modifier.height(8.dp))
+        
+        // Month labels row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            trendData.forEach { item ->
+                Text(
+                    text = item.label.take(3),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(40.dp),
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
@@ -353,7 +466,12 @@ fun LegendItem(color: Color, label: String) {
 }
 
 @Composable
-fun TopContactsCard(topContacts: List<TopContactInsight>, currency: String, hideAmounts: Boolean) {
+fun TopContactsCard(
+    topContacts: List<TopContactInsight>, 
+    currency: String, 
+    hideAmounts: Boolean,
+    onContactClick: (String) -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -375,6 +493,7 @@ fun TopContactsCard(topContacts: List<TopContactInsight>, currency: String, hide
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clickable { onContactClick(contact.contactId) }
                             .padding(vertical = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically

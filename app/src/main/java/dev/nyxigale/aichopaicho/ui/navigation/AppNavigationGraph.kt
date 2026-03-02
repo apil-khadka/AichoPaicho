@@ -312,6 +312,11 @@ fun AppNavigationGraph(
                 InsightsScreen(
                     onNavigateBack = {
                         navController.popSafe()
+                    },
+                    onNavigateToContact = { contactId ->
+                        navController.navSafe("${Routes.CONTACT_TRANSACTION_SCREEN}/$contactId") {
+                            launchSingleTop = true
+                        }
                     }
                 )
             }

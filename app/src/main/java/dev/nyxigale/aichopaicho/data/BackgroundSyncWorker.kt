@@ -52,10 +52,13 @@ class BackgroundSyncWorker @AssistedInject constructor(
                 updateProgress(55, "Uploading repayments")
                 report += syncRepository.syncRepayments()
 
-                updateProgress(70, "Uploading user data")
+                updateProgress(70, "Uploading action logs")
+                report += syncRepository.syncActionLogs()
+
+                updateProgress(80, "Uploading user data")
                 report += syncRepository.syncUserData()
 
-                updateProgress(85, "Downloading cloud changes")
+                updateProgress(90, "Downloading cloud changes")
                 syncRepository.downloadAndMergeData()
 
                 val finishedAt = System.currentTimeMillis()

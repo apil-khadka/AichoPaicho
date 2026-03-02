@@ -7,6 +7,7 @@ import dev.nyxigale.aichopaicho.R
 import dev.nyxigale.aichopaicho.data.entity.Repayment
 import dev.nyxigale.aichopaicho.data.repository.ActionLogRepository
 import dev.nyxigale.aichopaicho.data.repository.ContactRepository
+import dev.nyxigale.aichopaicho.data.repository.PreferencesRepository
 import dev.nyxigale.aichopaicho.data.repository.RecordRepository
 import dev.nyxigale.aichopaicho.data.repository.RepaymentRepository
 import dev.nyxigale.aichopaicho.data.repository.TypeRepository
@@ -27,6 +28,7 @@ class TransactionDetailViewModel @Inject constructor(
     private val contactRepository: ContactRepository,
     private val typeRepository: TypeRepository,
     private val actionLogRepository: ActionLogRepository,
+    private val preferencesRepository: PreferencesRepository,
     private val repaymentRepository: RepaymentRepository // Added repository
 ) : ViewModel() {
 
@@ -91,9 +93,10 @@ class TransactionDetailViewModel @Inject constructor(
                 repaymentRepository.insertRepayment(newRepayment)
                 
                 // Log action
+                val currencySymbol = preferencesRepository.getCurrency()
                 actionLogRepository.insertLog(
                     action = "Repayment Added",
-                    details = "Added repayment of $amount for transaction ${recordId.take(8)}",
+                    details = "Added repayment of $currencySymbol $amount for transaction ${recordId.take(8)}",
                     userId = _uiState.value.recordWithRepayments?.record?.userId
                 )
 
