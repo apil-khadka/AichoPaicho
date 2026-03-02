@@ -24,6 +24,7 @@ import dev.nyxigale.aichopaicho.ui.screens.ContactTransactionScreen
 import dev.nyxigale.aichopaicho.ui.screens.DashboardScreen
 import dev.nyxigale.aichopaicho.ui.screens.InsightsScreen
 import dev.nyxigale.aichopaicho.ui.screens.OnboardingScreen
+import dev.nyxigale.aichopaicho.ui.screens.PermissionScreen
 import dev.nyxigale.aichopaicho.ui.screens.SettingsScreen
 import dev.nyxigale.aichopaicho.ui.screens.SyncCenterScreen
 import dev.nyxigale.aichopaicho.ui.screens.TransactionDetailScreen
@@ -82,14 +83,40 @@ fun AppNavigationGraph(
                     onNavigateToDashboard = {
                         scope.launch {
                             appNavigationViewModel.screenViewRepository.markScreenAsShown(Routes.WELCOME_SCREEN)
+                            val permissionShown = appNavigationViewModel.screenViewRepository.getScreenView(Routes.PERMISSION_SCREEN) == true
+                            if (permissionShown) {
+                                val onboardingCompleted = appNavigationViewModel.screenViewRepository.getScreenView(Routes.ONBOARDING_SCREEN) == true
+                                if (onboardingCompleted) {
+                                    navController.navSafe(Routes.DASHBOARD_SCREEN) {
+                                        popUpTo(Routes.WELCOME_SCREEN) { inclusive = true }
+                                    }
+                                } else {
+                                    navController.navSafe(Routes.ONBOARDING_SCREEN) {
+                                        popUpTo(Routes.WELCOME_SCREEN) { inclusive = true }
+                                    }
+                                }
+                            } else {
+                                navController.navSafe(Routes.PERMISSION_SCREEN) {
+                                    popUpTo(Routes.WELCOME_SCREEN) { inclusive = true }
+                                }
+                            }
+                        }
+                    }
+                )
+            }
+
+            composable(Routes.PERMISSION_SCREEN) {
+                PermissionScreen(
+                    onNavigateToDashboard = {
+                        scope.launch {
                             val onboardingCompleted = appNavigationViewModel.screenViewRepository.getScreenView(Routes.ONBOARDING_SCREEN) == true
                             if (onboardingCompleted) {
                                 navController.navSafe(Routes.DASHBOARD_SCREEN) {
-                                    popUpTo(Routes.WELCOME_SCREEN) { inclusive = true }
+                                    popUpTo(Routes.PERMISSION_SCREEN) { inclusive = true }
                                 }
                             } else {
                                 navController.navSafe(Routes.ONBOARDING_SCREEN) {
-                                    popUpTo(Routes.WELCOME_SCREEN) { inclusive = true }
+                                    popUpTo(Routes.PERMISSION_SCREEN) { inclusive = true }
                                 }
                             }
                         }
@@ -139,7 +166,7 @@ fun AppNavigationGraph(
                         }
                     },
                     onNavigateToContactList = {
-                        navController.navSafe("${Routes.CONTACT_LIST_SCREEN}/$it"){
+                        navController.navSafe("${Routes.CONTACT_TRANSACTION_SCREEN}/$it"){
                             launchSingleTop = true
                         }
                     }

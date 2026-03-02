@@ -5,6 +5,5 @@ data class OnboardingUiState(
     val languageCode: String = "en",
     val currencyCode: String = "NPR",
     val analyticsEnabled: Boolean = true,
-    val notificationPermissionGranted: Boolean = false,
     val isOnboardingCompleted: Boolean = false
 )

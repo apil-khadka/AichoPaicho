@@ -82,10 +82,6 @@
     <string name="created_at">सिर्जना: %1$s</string>
     <string name="updated_at">अद्यावधिक: %1$s</string>
     <string name="contact">सम्पर्क</string>
-    <string name="start">सुरु</string>
-    <string name="end">अन्त्य</string>
-    <string name="all_time">सबै समय</string>
-    <string name="clear">खाली गर्नुहोस्</string>
     <string name="view_contacts">सम्पर्कहरू हेर्नुहोस्</string>
     <string name="select_date_range">मिति दायरा चयन गर्नुहोस्</string>
     <string name="start_date">सुरु मिति</string>
@@ -168,4 +164,18 @@
     <string name="amount_invalid_range">‘बाट’ ‘सम्म’ भन्दा ठूलो हुनु हुँदैन।</string>
     <string name="sign_in_to_backup_your_data_without_loss">तपाईं अहिले अफलाइन हुनुहुन्छ। आफ्नो डाटा सुरक्षित रूपमा ब्याकअप गर्न र कुनै पनि उपकरणबाट पहुँच गर्न साइन इन गर्नुहोस्।</string>
     <string name="go_to_settings_to_sign_in">साइन इन गर्न सेटिङहरूमा जानुहोस्</string>
+    <string name="history">इतिहास</string>
+    <string name="failed_items">असफल वस्तुहरू</string>
+    <string name="search_transactions_hint">सम्पर्क, फोन, नोट वा रकम द्वारा खोज्नुहोस्</string>
+    <string name="status_open">खुला</string>
+    <string name="status_completed">पूरा भयो</string>
+    <string name="status_overdue">म्याद नाघेको</string>
+    <string name="clear">खाली गर्नुहोस्</string>
+    <string name="all_time">सबै समय</string>
+    <string name="start">सुरु</string>
+    <string name="end">अन्त्य</string>
+    <string name="notifications_permission_required_message">यस एन्ड्रोइड संस्करणमा देय अनुस्मारकहरूका लागि सूचना अनुमति आवश्यक छ।</string>
+    <string name="notification_permission_denied_message">सूचनाहरू बन्द छन्, त्यसैले देय अनुस्मारकहरूले तपाईंलाई सचेत गराउन सक्दैनन्।</string>
+    <string name="grant_notification_permission">सूचना अनुमति दिनुहोस्</string>
+    <string name="open_notification_settings">सूचना सेटिङहरू खोल्नुहोस्</string>
 </resources>

@@ -2,9 +2,9 @@ package dev.nyxigale.aichopaicho.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,16 +16,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,9 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -55,51 +55,51 @@ import kotlinx.coroutines.launch
 @Composable
 fun PermissionScreen(
     onNavigateToDashboard: () -> Unit,
-    onNavigateBack: (() -> Unit)? = null,
     permissionViewModel: PermissionViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val uiState by permissionViewModel.uiState.collectAsState()
     val contentScrollState = rememberScrollState()
 
-    var contactsPermissionGranted by remember {
+    var notificationPermissionGranted by remember {
         mutableStateOf(
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.READ_CONTACTS
-            ) == PackageManager.PERMISSION_GRANTED
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
         )
     }
 
-    LaunchedEffect(contactsPermissionGranted) {
-        permissionViewModel.setPermissionGranted(contactsPermissionGranted)
-    }
-
-    val requestPermissionLauncher = rememberLauncherForActivityResult(
+    val requestNotificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
-        contactsPermissionGranted = isGranted
+        notificationPermissionGranted = isGranted
         scope.launch {
             if (isGranted) {
-                snackbarHostState.showSnackbar(context.getString(R.string.contacts_permission_granted))
-                val result = permissionViewModel.grantPermissionAndProceed()
-                if (result.isSuccess) {
-                    onNavigateToDashboard()
-                }
-            } else {
-                snackbarHostState.showSnackbar(context.getString(R.string.contact_permission_denied))
+                snackbarHostState.showSnackbar(context.getString(R.string.notifications_permission_granted))
+            }
+            // Always proceed after the first attempt or if already granted
+            val result = permissionViewModel.grantPermissionAndProceed()
+            if (result.isSuccess) {
+                onNavigateToDashboard()
             }
         }
     }
 
-    LaunchedEffect(contactsPermissionGranted) {
-        if (contactsPermissionGranted && !uiState.isLoading) { // Ensure not to navigate while already processing
-            val result = permissionViewModel.grantPermissionAndProceed()
-            if (result.isSuccess) {
-                onNavigateToDashboard()
+    LaunchedEffect(notificationPermissionGranted) {
+        // If SDK < 13 or already granted, just mark as shown and proceed
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || notificationPermissionGranted) {
+            if (!uiState.isLoading) {
+                val result = permissionViewModel.grantPermissionAndProceed()
+                if (result.isSuccess) {
+                    onNavigateToDashboard()
+                }
             }
         }
     }
@@ -117,149 +117,81 @@ fun PermissionScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
-                    .then(
-                        if (contactsPermissionGranted) {
-                            Modifier
-                        } else {
-                            Modifier.verticalScroll(contentScrollState)
-                        }
-                    )
+                    .verticalScroll(contentScrollState)
                     .padding(horizontal = 20.dp, vertical = 28.dp),
-                verticalArrangement = if (contactsPermissionGranted) Arrangement.Center else Arrangement.Top,
+                verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (contactsPermissionGranted) {
+                if (notificationPermissionGranted || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 } else {
                     LogoTopBar(
-                        logo = R.drawable.logo_contacts,
-                        title = stringResource(R.string.allow_contact_access)
+                        logo = R.drawable.logo_skip,
+                        title = stringResource(R.string.reminders)
                     )
 
                     Spacer(modifier = Modifier.size(28.dp))
 
+                    Icon(
+                        imageVector = Icons.Default.Notifications,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(64.dp)
+                    )
+
+                    Spacer(modifier = Modifier.size(24.dp))
+
                     Text(
-                        text = stringResource(R.string.ask_contact_access),
+                        text = stringResource(R.string.notifications_permission_required_message),
                         style = MaterialTheme.typography.titleLarge,
                         textAlign = TextAlign.Center,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
-                    Spacer(modifier = Modifier.size(12.dp))
+                    Spacer(modifier = Modifier.size(16.dp))
 
                     Text(
-                        text = stringResource(R.string.data_use_intro),
+                        text = stringResource(R.string.notification_permission_denied_message),
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Spacer(modifier = Modifier.size(8.dp))
-
-                    Text(
-                        text = stringResource(R.string.data_use_contacts_only),
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.size(6.dp))
-
-                    Text(
-                        text = stringResource(R.string.data_use_local_default),
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.size(6.dp))
-
-                    Text(
-                        text = stringResource(R.string.data_use_cloud_sync),
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.size(6.dp))
-
-                    Text(
-                        text = stringResource(R.string.data_use_manual_entry),
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Spacer(modifier = Modifier.size(8.dp))
-
-                    Text(
-                        text = stringResource(R.string.contact_sync_requires_sign_in),
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-
-                    Spacer(modifier = Modifier.size(8.dp))
-
-                    TextButton(
-                        onClick = { uriHandler.openUri(context.getString(R.string.privacy_policy_url)) }
-                    ) {
-                        Text(stringResource(R.string.read_privacy_policy))
-                    }
-
-                    Spacer(modifier = Modifier.size(20.dp))
-
-                    uiState.errorMessage?.let { error ->
-                        Text(
-                            text = error,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.size(12.dp))
-                    }
+                    Spacer(modifier = Modifier.size(32.dp))
 
                     Button(
                         onClick = {
-                            requestPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
                         },
-                        enabled = !uiState.isLoading,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                        )
+                        shape = RoundedCornerShape(18.dp)
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.logo_contacts),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.size(10.dp))
                         Text(
-                            text = stringResource(R.string.grant_contact_access),
+                            text = stringResource(R.string.grant_notification_permission),
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
 
                     Spacer(modifier = Modifier.size(12.dp))
 
-                    OutlinedButton(
+                    Button(
                         onClick = {
                             scope.launch {
-                                snackbarHostState.showSnackbar(context.getString(R.string.grant_permission_later))
                                 val result = permissionViewModel.skipPermissionAndProceed()
                                 if (result.isSuccess) {
                                     onNavigateToDashboard()
                                 }
                             }
                         },
-                        enabled = !uiState.isLoading,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp)
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
                     ) {
                         Text(
                             text = stringResource(R.string.skip_for_now),
@@ -282,8 +214,7 @@ fun PermissionScreen(
 fun PermissionScreenPreview() {
     AichoPaichoTheme {
         PermissionScreen(
-            onNavigateToDashboard = {},
-            onNavigateBack = {}
+            onNavigateToDashboard = {}
         )
     }
 }

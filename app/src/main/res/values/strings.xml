@@ -272,5 +272,6 @@
     <string name="sync_failed_value">Failed: %1$d</string>
     <string name="start_sync_now">Start sync now</string>
     <string name="history">History</string>
+    <string name="notifications_permission_granted">Notifications permission granted!</string>
     <string name="failed_items">Failed items</string>
 </resources>

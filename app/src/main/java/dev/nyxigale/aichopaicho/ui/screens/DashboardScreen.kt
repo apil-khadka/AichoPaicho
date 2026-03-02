@@ -117,8 +117,7 @@ fun DashboardScreen(
                 colors = TopAppBarDefaults.topAppBarColors()
             )
         },
-        snackbarHost = { SnackbarComponent(snackbarHostState = snackbarHostState) },
-        containerColor = MaterialTheme.colorScheme.background
+        snackbarHost = { SnackbarComponent(snackbarHostState = snackbarHostState) }
     ) { padding ->
         Box(
             modifier = Modifier

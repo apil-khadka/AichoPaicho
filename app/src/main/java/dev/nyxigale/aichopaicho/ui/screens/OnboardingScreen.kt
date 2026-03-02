@@ -1,9 +1,5 @@
 package dev.nyxigale.aichopaicho.ui.screens
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -16,14 +12,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -91,10 +86,9 @@ fun OnboardingScreen(
                     selectedCurrency = uiState.currencyCode,
                     onCurrencySelected = { viewModel.setCurrency(it) }
                 )
-                2 -> PermissionsAndAnalyticsPage(
+                2 -> FinalStepsPage(
                     analyticsEnabled = uiState.analyticsEnabled,
-                    onAnalyticsChanged = { viewModel.setAnalyticsEnabled(it) },
-                    onPermissionGranted = { viewModel.setNotificationPermissionGranted(true) }
+                    onAnalyticsChanged = { viewModel.setAnalyticsEnabled(it) }
                 )
             }
         }
@@ -285,18 +279,10 @@ fun CurrencyOption(
 }
 
 @Composable
-fun PermissionsAndAnalyticsPage(
+fun FinalStepsPage(
     analyticsEnabled: Boolean,
-    onAnalyticsChanged: (Boolean) -> Unit,
-    onPermissionGranted: () -> Unit
+    onAnalyticsChanged: (Boolean) -> Unit
 ) {
-    val context = LocalContext.current
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) onPermissionGranted()
-    }
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -305,53 +291,25 @@ fun PermissionsAndAnalyticsPage(
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Notifications,
+            imageVector = Icons.Default.Info,
             contentDescription = null,
             modifier = Modifier.size(64.dp),
             tint = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = "Final Steps",
+            text = "Almost There",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Customize your experience before starting",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
         Spacer(modifier = Modifier.height(32.dp))
-
-        // Notification Card
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Notifications", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        text = "Get reminders for upcoming due dates",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Button(
-                    onClick = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else {
-                            onPermissionGranted()
-                        }
-                    },
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("Enable")
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         // Analytics Card
         Surface(
@@ -377,6 +335,15 @@ fun PermissionsAndAnalyticsPage(
                 )
             }
         }
+        
+        Spacer(modifier = Modifier.height(24.dp))
+        
+        Text(
+            text = "You can always change these settings later.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

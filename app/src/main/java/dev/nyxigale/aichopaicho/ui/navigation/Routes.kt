@@ -13,7 +13,7 @@ object Routes {
 
     const val WELCOME_SCREEN = "welcome_screen"
 
-    const val PERMISSION_CONTACTS_SCREEN = "permission_contacts_screen"
+    const val PERMISSION_SCREEN = "permission_screen"
 
     const val DASHBOARD_SCREEN = "dashboard_screen"
 

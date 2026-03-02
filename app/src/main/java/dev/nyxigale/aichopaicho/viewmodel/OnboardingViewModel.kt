@@ -48,10 +48,6 @@ class OnboardingViewModel @Inject constructor(
         AppPreferenceUtils.setAnalyticsEnabled(context, enabled)
     }
 
-    fun setNotificationPermissionGranted(granted: Boolean) {
-        _uiState.update { it.copy(notificationPermissionGranted = granted) }
-    }
-
     fun nextPage() {
         _uiState.update { it.copy(currentPage = it.currentPage + 1) }
     }

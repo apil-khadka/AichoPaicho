@@ -30,10 +30,13 @@ class AppNavigationViewModel @Inject constructor(
     private fun determineStartDestination() {
         viewModelScope.launch {
             val welcomeCompleted = screenViewRepository.getScreenView(Routes.WELCOME_SCREEN) == true
+            val permissionShown = screenViewRepository.getScreenView(Routes.PERMISSION_SCREEN) == true
             val onboardingCompleted = screenViewRepository.getScreenView(Routes.ONBOARDING_SCREEN) == true
             
             if (!welcomeCompleted) {
                 _startDestination.value = Routes.WELCOME_SCREEN
+            } else if (!permissionShown) {
+                _startDestination.value = Routes.PERMISSION_SCREEN
             } else if (!onboardingCompleted) {
                 _startDestination.value = Routes.ONBOARDING_SCREEN
             } else {

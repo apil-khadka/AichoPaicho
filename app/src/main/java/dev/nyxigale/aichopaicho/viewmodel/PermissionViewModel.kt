@@ -41,7 +41,7 @@ class PermissionViewModel @Inject constructor(
             setLoading(true)
             setErrorMessage(null)
 
-            screenViewRepository.markScreenAsShown(Routes.PERMISSION_CONTACTS_SCREEN)
+            screenViewRepository.markScreenAsShown(Routes.PERMISSION_SCREEN)
             Log.d("PermissionViewModel", "Permission granted, screen marked as shown")
 
             Result.success(Unit)
@@ -59,7 +59,7 @@ class PermissionViewModel @Inject constructor(
             setLoading(true)
             setErrorMessage(null)
 
-            screenViewRepository.markScreenAsShown(Routes.PERMISSION_CONTACTS_SCREEN)
+            screenViewRepository.markScreenAsShown(Routes.PERMISSION_SCREEN)
             Log.d("PermissionViewModel", "Permission skipped, screen marked as shown")
 
             Result.success(Unit)
