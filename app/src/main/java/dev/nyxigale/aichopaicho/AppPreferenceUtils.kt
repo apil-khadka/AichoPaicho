@@ -4,6 +4,12 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import android.util.Base64
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
+
 
 
 
@@ -38,13 +44,58 @@ object AppPreferenceUtils {
         }
     }
 
-    fun getPin(context: Context): String? {
-        return getPrefs(context).getString(KEY_PIN, null)
+    private const val KEY_PIN_SALT = "security_pin_salt"
+
+    fun hasPin(context: Context): Boolean {
+        return getPrefs(context).getString(KEY_PIN, null) != null
+    }
+
+    private fun hashPin(pin: String, salt: String): String {
+        val saltBytes = Base64.decode(salt, Base64.NO_WRAP)
+        val spec = PBEKeySpec(pin.toCharArray(), saltBytes, 10000, 256)
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        val bytes = factory.generateSecret(spec).encoded
+        return Base64.encodeToString(bytes, Base64.NO_WRAP)
+    }
+
+    fun verifyPin(context: Context, pinToVerify: String): Boolean {
+        val prefs = getPrefs(context)
+        val storedPin = prefs.getString(KEY_PIN, null) ?: return false
+        val storedSalt = prefs.getString(KEY_PIN_SALT, null)
+
+        if (storedSalt == null) {
+            // Backward compatibility: old plain text PIN
+            if (storedPin == pinToVerify) {
+                // Migrate to hashed PIN
+                setPin(context, pinToVerify)
+                return true
+            }
+            return false
+        }
+
+        val hashedInput = hashPin(pinToVerify, storedSalt)
+        return hashedInput == storedPin
     }
 
     fun setPin(context: Context, pin: String?) {
+        if (pin == null) {
+            getPrefs(context).edit {
+                remove(KEY_PIN)
+                remove(KEY_PIN_SALT)
+            }
+            return
+        }
+
+        val random = SecureRandom()
+        val saltBytes = ByteArray(16)
+        random.nextBytes(saltBytes)
+        val salt = Base64.encodeToString(saltBytes, Base64.NO_WRAP)
+
+        val hashedPin = hashPin(pin, salt)
+
         getPrefs(context).edit {
-            putString(KEY_PIN, pin)
+            putString(KEY_PIN, hashedPin)
+            putString(KEY_PIN_SALT, salt)
         }
     }
 
