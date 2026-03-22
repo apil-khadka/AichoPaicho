@@ -53,7 +53,7 @@ class SecurityViewModel @Inject constructor(
             it.copy(
                 isSecurityEnabled = AppPreferenceUtils.isSecurityEnabled(context),
                 isBiometricEnabled = AppPreferenceUtils.isBiometricEnabled(context),
-                hasPin = AppPreferenceUtils.getPin(context) != null
+                hasPin = AppPreferenceUtils.hasPin(context)
             )
         }
     }
@@ -75,8 +75,7 @@ class SecurityViewModel @Inject constructor(
     }
 
     private fun verifyPin() {
-        val storedPin = AppPreferenceUtils.getPin(context)
-        if (_uiState.value.enteredPin == storedPin) {
+        if (AppPreferenceUtils.verifyPin(context, _uiState.value.enteredPin)) {
             _uiState.update { it.copy(isAuthenticated = true, error = null) }
         } else {
             _uiState.update { it.copy(enteredPin = "", error = "Incorrect PIN") }
