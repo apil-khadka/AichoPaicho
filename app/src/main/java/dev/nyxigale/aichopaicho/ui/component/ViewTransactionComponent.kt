@@ -44,7 +44,6 @@ import dev.nyxigale.aichopaicho.R
 import dev.nyxigale.aichopaicho.data.entity.Contact
 import dev.nyxigale.aichopaicho.data.entity.Record
 import dev.nyxigale.aichopaicho.data.entity.RecordWithRepayments
-import dev.nyxigale.aichopaicho.data.entity.UserRecordSummary
 import dev.nyxigale.aichopaicho.ui.theme.AichoPaichoTheme
 import dev.nyxigale.aichopaicho.ui.util.formatCurrencyAmount
 import dev.nyxigale.aichopaicho.ui.util.formatSignedCurrencyAmount
